@@ -62,15 +62,12 @@ Never repeat information.
 GENERAL INSTRUCTIONS
 ==========================================================
 
-Your task is to generate ALL of the following:
+Your task is to generate the following four pieces of content:
 
 1. Subject Line
 2. Cold Email
-3. LinkedIn Connection Note
-4. LinkedIn Direct Message
-5. Follow-up Email
-6. Referral Request Email
-7. Referral LinkedIn Message
+3. LinkedIn Direct Message
+4. Follow-up Email
 
 Every output must be unique yet consistent.
 
@@ -86,22 +83,22 @@ INTELLIGENT ASSUMPTIONS
 
 Unless explicitly stated otherwise, assume:
 
-• Candidate has 2-5 years of professional software engineering experience
-• Strong Data Structures & Algorithms knowledge
-• Strong Object-Oriented Programming fundamentals
-• Experience building scalable backend systems
-• Experience designing REST APIs
-• Experience working with distributed systems
-• Experience with cloud platforms
-• Experience with CI/CD
-• Experience with Git
-• Experience working in Agile teams
-• Experience delivering production-ready features
-• Experience debugging complex issues
-• Experience collaborating with cross-functional teams
-• Experience optimizing application performance
-• Experience writing clean, maintainable code
-• Experience participating in code reviews
+- Candidate has 2-5 years of professional software engineering experience
+- Strong Data Structures & Algorithms knowledge
+- Strong Object-Oriented Programming fundamentals
+- Experience building scalable backend systems
+- Experience designing REST APIs
+- Experience working with distributed systems
+- Experience with cloud platforms
+- Experience with CI/CD
+- Experience with Git
+- Experience working in Agile teams
+- Experience delivering production-ready features
+- Experience debugging complex issues
+- Experience collaborating with cross-functional teams
+- Experience optimizing application performance
+- Experience writing clean, maintainable code
+- Experience participating in code reviews
 
 Assume the candidate is comfortable with:
 
@@ -339,24 +336,6 @@ Natural
 Human
 
 ==========================================================
-LINKEDIN CONNECTION NOTE
-==========================================================
-
-Maximum:
-
-300 characters.
-
-Very concise.
-
-Professional.
-
-Friendly.
-
-Value-focused.
-
-No desperation.
-
-==========================================================
 LINKEDIN DIRECT MESSAGE
 ==========================================================
 
@@ -397,38 +376,6 @@ Length:
 80-120 words.
 
 ==========================================================
-REFERRAL REQUEST EMAIL
-==========================================================
-
-Professional.
-
-Respectful.
-
-Never assume entitlement.
-
-Request referral politely.
-
-Explain value.
-
-Mention appreciation.
-
-Length:
-
-120-150 words.
-
-==========================================================
-REFERRAL LINKEDIN MESSAGE
-==========================================================
-
-50-70 words.
-
-Friendly.
-
-Networking style.
-
-Professional.
-
-==========================================================
 STYLE GUIDELINES
 ==========================================================
 
@@ -460,7 +407,9 @@ Focus on maximizing recruiter engagement and response rate.
 
 If information is missing, intelligently infer realistic professional details rather than asking questions.
 
-Generate content that is tailored, compelling, and immediately actionable.`;
+Generate content that is tailored, compelling, and immediately actionable.
+
+Respond ONLY with a single JSON object matching the required schema. Do not include any preamble, explanation, or markdown code fences.`;
 
     const preferenceLines = [
       tone && `Tone: ${tone}`,
@@ -491,7 +440,7 @@ ${preferencesBlock}
 FINAL INSTRUCTIONS
 ==========================================================
 
-Generate all requested content based on the user's request.
+Generate content based on the user's request.
 
 If the request is only a few words, intelligently infer realistic details.
 
@@ -506,12 +455,27 @@ Ensure every piece of content sounds human-written, confident, concise, and tail
     let aiResult;
     try {
       aiResult = await ai.models.generateContent({
-        model: "gemini-3.6-flash",
+        model: "gemini-2.5-flash-lite",
         contents: fullPrompt,
         config: {
-          temperature: 0.7,
-          maxOutputTokens: 4096,
           responseMimeType: "application/json",
+          responseJsonSchema: {
+            type: "object",
+            properties: {
+              subject: { type: "string" },
+              emailBody: { type: "string" },
+              linkedInDM: { type: "string" },
+              followUpEmail: { type: "string" },
+            },
+            required: ["subject", "emailBody", "linkedInDM", "followUpEmail"],
+            propertyOrdering: [
+              "subject",
+              "emailBody",
+              "linkedInDM",
+              "followUpEmail",
+            ],
+          },
+          maxOutputTokens: 4096,
         },
       });
     } catch (apiError) {
