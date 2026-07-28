@@ -1,5 +1,5 @@
-const { GoogleGenAI } = require('@google/genai');
-const EmailHistory = require('../models/EmailHistory');
+const { GoogleGenAI } = require("@google/genai");
+const EmailHistory = require("../models/EmailHistory");
 const dotenv = require("dotenv");
 dotenv.config();
 
@@ -21,26 +21,28 @@ exports.generateEmail = async (req, res) => {
     } = options;
 
     if (!prompt) {
-      return res.status(400).json({ message: 'Prompt is required' });
+      return res.status(400).json({ message: "Prompt is required" });
     }
 
-    if (typeof prompt !== 'string') {
-      return res.status(400).json({ message: 'Prompt must be a string' });
+    if (typeof prompt !== "string") {
+      return res.status(400).json({ message: "Prompt must be a string" });
     }
 
     if (prompt.trim().length === 0) {
-      return res.status(400).json({ message: 'Prompt cannot be empty' });
+      return res.status(400).json({ message: "Prompt cannot be empty" });
     }
 
     if (prompt.length > 2000) {
-      return res.status(400).json({ message: 'Prompt cannot exceed 2000 characters' });
+      return res
+        .status(400)
+        .json({ message: "Prompt cannot exceed 2000 characters" });
     }
 
     if (!process.env.GEMINI_API_KEY) {
-      return res.status(500).json({ message: 'AI service is not configured' });
+      return res.status(500).json({ message: "AI service is not configured" });
     }
 
-   const systemPrompt = `You are a world-class Senior Technical Recruiter, Hiring Manager, Career Coach, Employer Branding Expert, and Professional Copywriter with over 20 years of experience helping software engineers secure interviews at top product companies such as Google, Microsoft, Amazon, Meta, Apple, Netflix, Uber, Airbnb, Atlassian, Stripe, Datadog, Salesforce, Adobe, Oracle, Cisco, Nvidia, Qualcomm, and fast-growing startups.
+    const systemPrompt = `You are a world-class Senior Technical Recruiter, Hiring Manager, Career Coach, Employer Branding Expert, and Professional Copywriter with over 20 years of experience helping software engineers secure interviews at top product companies such as Google, Microsoft, Amazon, Meta, Apple, Netflix, Uber, Airbnb, Atlassian, Stripe, Datadog, Salesforce, Adobe, Oracle, Cisco, Nvidia, Qualcomm, and fast-growing startups.
 
 Your primary objective is to generate HIGH-CONVERTING, highly personalized, recruiter-friendly cold outreach that maximizes the probability of receiving an interview, recruiter response, referral, or networking opportunity.
 
@@ -460,22 +462,24 @@ If information is missing, intelligently infer realistic professional details ra
 
 Generate content that is tailored, compelling, and immediately actionable.`;
 
-const preferenceLines = [
-  tone && `Tone: ${tone}`,
-  length && `Length: ${length}`,
-  industry && `Industry: ${industry}`,
-  jobRole && `Recipient job role: ${jobRole}`,
-  language && `Write in: ${language}`,
-  cta && `Call to action to include: ${cta}`,
-  typeof creativity === 'number' && `Creativity level (0=safe/conventional, 100=bold/original): ${creativity}`,
-  typeof professionality === 'number' && `Formality level (0=casual, 100=formal): ${professionality}`,
-].filter(Boolean);
+    const preferenceLines = [
+      tone && `Tone: ${tone}`,
+      length && `Length: ${length}`,
+      industry && `Industry: ${industry}`,
+      jobRole && `Recipient job role: ${jobRole}`,
+      language && `Write in: ${language}`,
+      cta && `Call to action to include: ${cta}`,
+      typeof creativity === "number" &&
+        `Creativity level (0=safe/conventional, 100=bold/original): ${creativity}`,
+      typeof professionality === "number" &&
+        `Formality level (0=casual, 100=formal): ${professionality}`,
+    ].filter(Boolean);
 
-const preferencesBlock = preferenceLines.length
-  ? `\n==========================================================\nRECIPIENT & STYLE PREFERENCES\n==========================================================\n\n${preferenceLines.join('\n')}\n\nApply every preference listed above. Where a preference is not listed, use your best professional judgment.\n`
-  : '';
+    const preferencesBlock = preferenceLines.length
+      ? `\n==========================================================\nRECIPIENT & STYLE PREFERENCES\n==========================================================\n\n${preferenceLines.join("\n")}\n\nApply every preference listed above. Where a preference is not listed, use your best professional judgment.\n`
+      : "";
 
-const fullPrompt = `${systemPrompt}
+    const fullPrompt = `${systemPrompt}
 
 ==========================================================
 USER REQUEST
@@ -502,69 +506,62 @@ Ensure every piece of content sounds human-written, confident, concise, and tail
     let aiResult;
     try {
       aiResult = await ai.models.generateContent({
-       model: "gemini-3.6-flash",
+        model: "gemini-3.6-flash",
         contents: fullPrompt,
         config: {
           temperature: 0.7,
-          maxOutputTokens: 2048, // raised — leaves headroom even if thinking is triggered
-          thinkingConfig: {
-            thinkingBudget: 0 // disable thinking; not needed for this JSON-generation task
-          },
-          responseMimeType: 'application/json',
-          responseJsonSchema: {
-            type: 'object',
-            properties: {
-              subject: { type: 'string' },
-              emailBody: { type: 'string' },
-              linkedInDM: { type: 'string' },
-              followUpEmail: { type: 'string' }
-            },
-            required: ['subject', 'emailBody', 'linkedInDM', 'followUpEmail'],
-            propertyOrdering: ['subject', 'emailBody', 'linkedInDM', 'followUpEmail']
-          }
-        }
+          maxOutputTokens: 2048,
+          responseMimeType: "application/json",
+        },
       });
     } catch (apiError) {
-      console.error('Gemini API call error:', apiError.message);
+      console.error("Gemini API call error:", apiError.message);
 
-      if (apiError.status === 429 || apiError.message?.includes('429')) {
+      if (apiError.status === 429 || apiError.message?.includes("429")) {
         return res.status(429).json({
-          message: 'Too many requests. Please wait a moment before trying again.',
-          error: 'Rate limit exceeded'
+          message:
+            "Too many requests. Please wait a moment before trying again.",
+          error: "Rate limit exceeded",
         });
       }
 
       return res.status(500).json({
-        message: 'Failed to generate email',
-        error: apiError.message || 'Gemini API request failed'
+        message: "Failed to generate email",
+        error: apiError.message || "Gemini API request failed",
       });
     }
 
     // Surface truncation clearly instead of a generic parse failure
     const finishReason = aiResult.candidates?.[0]?.finishReason;
-    if (finishReason === 'MAX_TOKENS') {
-      console.error('Gemini hit MAX_TOKENS before completing JSON. Consider raising maxOutputTokens further.');
+    if (finishReason === "MAX_TOKENS") {
+      console.error(
+        "Gemini hit MAX_TOKENS before completing JSON. Consider raising maxOutputTokens further.",
+      );
       return res.status(500).json({
-        message: 'AI response was cut off before completing. Please try again.',
-        error: 'MAX_TOKENS'
+        message: "AI response was cut off before completing. Please try again.",
+        error: "MAX_TOKENS",
       });
     }
 
-    if (finishReason === 'SAFETY' || finishReason === 'RECITATION') {
-      console.error('Gemini blocked the response. finishReason:', finishReason);
+    if (finishReason === "SAFETY" || finishReason === "RECITATION") {
+      console.error("Gemini blocked the response. finishReason:", finishReason);
       return res.status(500).json({
-        message: 'AI could not generate a response for this prompt. Please rephrase and try again.',
-        error: finishReason
+        message:
+          "AI could not generate a response for this prompt. Please rephrase and try again.",
+        error: finishReason,
       });
     }
 
     const generatedText = aiResult.text;
 
     if (!generatedText) {
-      console.error('Empty Gemini response. Full result:', JSON.stringify(aiResult, null, 2));
+      console.error(
+        "Empty Gemini response. Full result:",
+        JSON.stringify(aiResult, null, 2),
+      );
       return res.status(500).json({
-        message: 'AI returned an empty response. Please try again.',
-        error: 'Empty response from Gemini API'
+        message: "AI returned an empty response. Please try again.",
+        error: "Empty response from Gemini API",
       });
     }
 
@@ -575,19 +572,26 @@ Ensure every piece of content sounds human-written, confident, concise, and tail
       parsedResponse = JSON.parse(generatedText);
     } catch (parseError) {
       const cleanedText = generatedText
-        .replace(/```json/gi, '')
-        .replace(/```/g, '')
+        .replace(/```json/gi, "")
+        .replace(/```/g, "")
         .trim();
 
       const jsonMatch = cleanedText.match(/\{[\s\S]*\}/);
 
       try {
-        parsedResponse = jsonMatch ? JSON.parse(jsonMatch[0]) : JSON.parse(cleanedText);
+        parsedResponse = jsonMatch
+          ? JSON.parse(jsonMatch[0])
+          : JSON.parse(cleanedText);
       } catch (secondParseError) {
-        console.error('JSON parse error:', secondParseError, 'Generated text:', generatedText);
+        console.error(
+          "JSON parse error:",
+          secondParseError,
+          "Generated text:",
+          generatedText,
+        );
         return res.status(500).json({
-          message: 'Failed to parse AI response',
-          error: 'The AI generated invalid JSON. Please try again.'
+          message: "Failed to parse AI response",
+          error: "The AI generated invalid JSON. Please try again.",
         });
       }
     }
@@ -596,13 +600,13 @@ Ensure every piece of content sounds human-written, confident, concise, and tail
       subject: parsedResponse.subject || "New Opportunity",
       emailBody: parsedResponse.emailBody || "",
       linkedInDM: parsedResponse.linkedInDM || "",
-      followUpEmail: parsedResponse.followUpEmail || ""
+      followUpEmail: parsedResponse.followUpEmail || "",
     };
 
     // Validate response data
     if (!emailData.subject || !emailData.emailBody) {
       return res.status(500).json({
-        message: 'AI generated incomplete email data. Please try again.'
+        message: "AI generated incomplete email data. Please try again.",
       });
     }
 
@@ -619,11 +623,11 @@ Ensure every piece of content sounds human-written, confident, concise, and tail
 
     res.status(200).json(historyEntry);
   } catch (error) {
-    console.error('AI Generation Error:', error.message);
+    console.error("AI Generation Error:", error.message);
 
     res.status(500).json({
-      message: 'Failed to generate email',
-      error: error.message
+      message: "Failed to generate email",
+      error: error.message,
     });
   }
 };
@@ -631,25 +635,25 @@ Ensure every piece of content sounds human-written, confident, concise, and tail
 exports.getHistory = async (req, res) => {
   try {
     const {
-      search = '',
-      sort = 'newest', // newest | oldest
-      filter = 'all', // all | favorites | archived
+      search = "",
+      sort = "newest", // newest | oldest
+      filter = "all", // all | favorites | archived
       page = 1,
       limit = 20,
     } = req.query;
 
     const query = { userId: req.user._id };
 
-    if (filter === 'favorites') query.favorite = true;
-    if (filter === 'archived') query.archived = true;
-    if (filter === 'all') query.archived = { $ne: true };
+    if (filter === "favorites") query.favorite = true;
+    if (filter === "archived") query.archived = true;
+    if (filter === "all") query.archived = { $ne: true };
 
     if (search) {
-      const regex = new RegExp(search.trim(), 'i');
+      const regex = new RegExp(search.trim(), "i");
       query.$or = [{ subject: regex }, { prompt: regex }];
     }
 
-    const sortSpec = sort === 'oldest' ? { createdAt: 1 } : { createdAt: -1 };
+    const sortSpec = sort === "oldest" ? { createdAt: 1 } : { createdAt: -1 };
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
 
@@ -668,38 +672,47 @@ exports.getHistory = async (req, res) => {
       pages: Math.ceil(total / limitNum) || 1,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch history' });
+    res.status(500).json({ message: "Failed to fetch history" });
   }
 };
 
 exports.toggleFavorite = async (req, res) => {
   try {
-    const entry = await EmailHistory.findOne({ _id: req.params.id, userId: req.user._id });
-    if (!entry) return res.status(404).json({ message: 'History not found' });
+    const entry = await EmailHistory.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+    if (!entry) return res.status(404).json({ message: "History not found" });
     entry.favorite = !entry.favorite;
     await entry.save();
     res.status(200).json(entry);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to update favorite' });
+    res.status(500).json({ message: "Failed to update favorite" });
   }
 };
 
 exports.toggleArchive = async (req, res) => {
   try {
-    const entry = await EmailHistory.findOne({ _id: req.params.id, userId: req.user._id });
-    if (!entry) return res.status(404).json({ message: 'History not found' });
+    const entry = await EmailHistory.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+    if (!entry) return res.status(404).json({ message: "History not found" });
     entry.archived = !entry.archived;
     await entry.save();
     res.status(200).json(entry);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to update archive state' });
+    res.status(500).json({ message: "Failed to update archive state" });
   }
 };
 
 exports.duplicateHistory = async (req, res) => {
   try {
-    const entry = await EmailHistory.findOne({ _id: req.params.id, userId: req.user._id }).lean();
-    if (!entry) return res.status(404).json({ message: 'History not found' });
+    const entry = await EmailHistory.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+    }).lean();
+    if (!entry) return res.status(404).json({ message: "History not found" });
 
     delete entry._id;
     delete entry.createdAt;
@@ -714,35 +727,31 @@ exports.duplicateHistory = async (req, res) => {
 
     res.status(201).json(copy);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to duplicate campaign' });
+    res.status(500).json({ message: "Failed to duplicate campaign" });
   }
 };
 
 exports.deleteHistory = async (req, res) => {
-    try {
+  try {
+    const history = await EmailHistory.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
 
-        const history = await EmailHistory.findOne({
-            _id: req.params.id,
-            userId: req.user._id,
-        });
-
-        if (!history) {
-            return res.status(404).json({
-                message: "History not found",
-            });
-        }
-
-        await EmailHistory.findByIdAndDelete(req.params.id);
-
-        res.status(200).json({
-            message: "History deleted successfully",
-        });
-
-    } catch (error) {
-
-        res.status(500).json({
-            message: "Failed to delete history",
-        });
-
+    if (!history) {
+      return res.status(404).json({
+        message: "History not found",
+      });
     }
+
+    await EmailHistory.findByIdAndDelete(req.params.id);
+
+    res.status(200).json({
+      message: "History deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to delete history",
+    });
+  }
 };
