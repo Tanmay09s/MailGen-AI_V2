@@ -15,6 +15,7 @@ dns.setDefaultResultOrder("ipv4first");
 connectDB();
 
 const app = express();
+app.set("trust proxy", 1);
 
 const allowedOrigins = [
   "http://localhost:5173",

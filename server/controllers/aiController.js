@@ -510,7 +510,7 @@ Ensure every piece of content sounds human-written, confident, concise, and tail
         contents: fullPrompt,
         config: {
           temperature: 0.7,
-          maxOutputTokens: 2048,
+          maxOutputTokens: 4096,
           responseMimeType: "application/json",
         },
       });
