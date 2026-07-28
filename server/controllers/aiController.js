@@ -455,7 +455,7 @@ Ensure every piece of content sounds human-written, confident, concise, and tail
     let aiResult;
     try {
       aiResult = await ai.models.generateContent({
-        model: "gemini-2.5-flash-lite",
+        model: "gemini-3.6-flash",
         contents: fullPrompt,
         config: {
           responseMimeType: "application/json",
